@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../models/pr_request.dart';
 import '../services/locale_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/pillar_card.dart';
 import 'request_form_screen.dart';
+import 'tourism_companies_screen.dart';
 import '../services/app_strings.dart';
 
 class ServicesCatalogScreen extends StatelessWidget {
@@ -193,17 +195,52 @@ class PillarDetailScreen extends StatelessWidget {
     }
   }
 
+  String _tripsCardTitle() => switch (LocaleService.instance.language) {
+        AppLanguage.ar => 'بوابة الرحلات: شركات السياحة المعتمدة',
+        AppLanguage.en => 'Trips Portal: Approved Tourism Companies',
+        AppLanguage.de => 'Reiseportal: Zugelassene Reiseunternehmen',
+      };
+
+  String _tripsCardSubtitle() => switch (LocaleService.instance.language) {
+        AppLanguage.ar => 'اطّلع على الشركات المعتمدة وتاريخها مع المدرسة',
+        AppLanguage.en => 'Browse approved companies and their history with the school',
+        AppLanguage.de => 'Zugelassene Unternehmen und ihre Geschichte mit der Schule ansehen',
+      };
+
   @override
   Widget build(BuildContext context) {
     final services = _subServices(pillar);
+    // كارت بوابة الرحلات يظهر في أول قائمة "التخطيط واللوجستيات للرحلات" فقط.
+    final hasTripsCard = pillar == Pillar.logisticsFieldTrips;
+    final offset = hasTripsCard ? 1 : 0;
     return Scaffold(
       appBar: AppBar(title: Text(_localizedPillarTitle(pillar))),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
-        itemCount: services.length,
+        itemCount: services.length + offset,
         separatorBuilder: (_, __) => const SizedBox(height: 10),
         itemBuilder: (context, i) {
-          final s = services[i];
+          if (hasTripsCard && i == 0) {
+            return Card(
+              color: Colors.white,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const TourismCompaniesScreen()),
+                ),
+                child: ListTile(
+                  leading: const Icon(Icons.travel_explore_outlined,
+                      color: DSBAColors.primaryCrimson),
+                  title: Text(_tripsCardTitle(),
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(_tripsCardSubtitle()),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                ),
+              ),
+            );
+          }
+          final s = services[i - offset];
           return Card(
             child: ListTile(
               title: Text(s['title']!, style: const TextStyle(fontWeight: FontWeight.w600)),
