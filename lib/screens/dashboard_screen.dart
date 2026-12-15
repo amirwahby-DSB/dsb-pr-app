@@ -14,6 +14,7 @@ import 'services_catalog_screen.dart';
 import 'chat_screen.dart';
 import 'announcements_screen.dart';
 import 'announcements_strings.dart';
+import 'tourism_companies_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -112,6 +113,16 @@ class DashboardScreen extends StatelessWidget {
                   label: AppStrings.trackRequests,
                   onTap: () => Navigator.push(
                       context, MaterialPageRoute(builder: (_) => const RequestsListScreen())),
+                ),
+                _QuickAction(
+                  icon: Icons.travel_explore_outlined,
+                  label: lang == AppLanguage.ar
+                      ? 'بوابة الرحلات'
+                      : lang == AppLanguage.en
+                          ? 'Trips Portal'
+                          : 'Reiseportal',
+                  onTap: () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const TourismCompaniesScreen())),
                 ),
                 _QuickAction(
                   icon: Icons.menu_book_outlined,
@@ -303,4 +314,4 @@ class _RequestMiniCard extends StatelessWidget {
       ),
     );
   }
-  }
+}
