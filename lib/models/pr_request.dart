@@ -193,10 +193,16 @@ class PRRequest {
   final String title;
   final String description;
   final String requesterId;
+
+  /// اسم المدرس مقدم الطلب (اختياري)
+  final String? requesterName;
   final String? assignedToId;
   final RequestStatus status;
   final DateTime createdAt;
   final DateTime? dueDate;
+
+  /// تاريخ إنجاز الطلب — يُستخدم لحساب الوقت المستغرق في التقرير
+  final DateTime? completedAt;
   final Map<String, dynamic> dynamicFields;
 
   const PRRequest({
@@ -206,10 +212,12 @@ class PRRequest {
     required this.title,
     required this.description,
     required this.requesterId,
+    this.requesterName,
     this.assignedToId,
     required this.status,
     required this.createdAt,
     this.dueDate,
+    this.completedAt,
     this.dynamicFields = const {},
   });
 
@@ -220,10 +228,12 @@ class PRRequest {
         title: json['title'] as String,
         description: json['description'] as String? ?? '',
         requesterId: json['requesterId'] as String,
+        requesterName: json['requesterName'] as String?,
         assignedToId: json['assignedToId'] as String?,
         status: RequestStatus.values.firstWhere((s) => s.id == json['status']),
         createdAt: DateTime.parse(json['createdAt'] as String),
         dueDate: json['dueDate'] != null ? DateTime.tryParse(json['dueDate']) : null,
+        completedAt: json['completedAt'] != null ? DateTime.tryParse(json['completedAt']) : null,
         dynamicFields: (json['dynamicFields'] as Map<String, dynamic>?) ?? {},
       );
 
@@ -234,10 +244,12 @@ class PRRequest {
         'title': title,
         'description': description,
         'requesterId': requesterId,
+        'requesterName': requesterName,
         'assignedToId': assignedToId,
         'status': status.id,
         'createdAt': createdAt.toIso8601String(),
         'dueDate': dueDate?.toIso8601String(),
+        'completedAt': completedAt?.toIso8601String(),
         'dynamicFields': dynamicFields,
       };
 }
