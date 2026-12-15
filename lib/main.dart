@@ -12,6 +12,7 @@ import 'screens/chat_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/language_select_screen.dart';
+import 'screens/company_register_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -59,6 +60,8 @@ class _DSBAAppState extends State<DSBAApp> {
       AppLanguage.en => 'en',
       AppLanguage.de => 'de',
     };
+    // رابط تسجيل الشركات: https://dsba-pr-app.web.app/#/company-register
+    final isCompanyLink = Uri.base.fragment.startsWith('/company-register');
     return MaterialApp(
       title: 'DSBA PR & Operations Portal',
       debugShowCheckedModeBanner: false,
@@ -79,7 +82,7 @@ class _DSBAAppState extends State<DSBAApp> {
           child: child,
         );
       },
-      home: const LanguageSelectScreen(),
+      home: isCompanyLink ? const CompanyRegisterScreen() : const LanguageSelectScreen(),
     );
   }
 }
