@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'firebase_options.dart';
 import 'theme/app_theme.dart';
 import 'services/locale_service.dart';
 import 'services/app_strings.dart';
@@ -9,26 +12,45 @@ import 'screens/chat_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/language_select_screen.dart';
-void main() => runApp(const DSBAApp());
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+  try {
+    if (FirebaseAuth.instance.currentUser == null) {
+      await FirebaseAuth.instance.signInAnonymously();
+    }
+  } catch (_) {
+    // لو الدخول المجهول فشل، التطبيق يكمل شغل عادي
+  }
+  runApp(const DSBAApp());
+}
+
 class DSBAApp extends StatefulWidget {
   const DSBAApp({super.key});
   @override
   State<DSBAApp> createState() => _DSBAAppState();
 }
+
 class _DSBAAppState extends State<DSBAApp> {
   @override
   void initState() {
     super.initState();
     LocaleService.instance.addListener(_onLocaleChanged);
   }
+
   @override
   void dispose() {
     LocaleService.instance.removeListener(_onLocaleChanged);
     super.dispose();
   }
+
   void _onLocaleChanged() {
     setState(() {});
   }
+
   @override
   Widget build(BuildContext context) {
     final lang = LocaleService.instance.language;
@@ -61,13 +83,16 @@ class _DSBAAppState extends State<DSBAApp> {
     );
   }
 }
+
 class RootShell extends StatefulWidget {
   const RootShell({super.key});
   @override
   State<RootShell> createState() => _RootShellState();
 }
+
 class _RootShellState extends State<RootShell> {
   int _index = 0;
+
   // IMPORTANT: none of these are `const`. Each screen reads
   // AppStrings/locale-dependent text at build time. A const widget
   // is a single canonical instance reused forever — Flutter skips
@@ -83,6 +108,7 @@ class _RootShellState extends State<RootShell> {
         ChatScreen(threadId: 'general_pr_office'),
         SettingsScreen(),
       ];
+
   @override
   Widget build(BuildContext context) {
     final isRtl = LocaleService.instance.language == AppLanguage.ar;
