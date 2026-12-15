@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/locale_service.dart';
-import '../services/app_strings.dart';
 import '../models/pr_request.dart';
-import '../services/mock_data_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/status_pill.dart';
 import 'request_form_screen.dart';
 import 'request_tracker_screen.dart';
 
 /// Module B — full ticket list with Active | Completed | All tabs,
-/// referenced from the bottom nav tab.
+/// referenced from the bottom nav tab. Reads live from Firestore.
 class RequestsListScreen extends StatefulWidget {
   const RequestsListScreen({super.key});
 
@@ -49,10 +48,21 @@ class _RequestsListScreenState extends State<RequestsListScreen>
     }
   }
 
+  List<PRRequest> _parse(QuerySnapshot<Map<String, dynamic>> snapshot) {
+    final list = <PRRequest>[];
+    for (final doc in snapshot.docs) {
+      try {
+        list.add(PRRequest.fromJson(doc.data()));
+      } catch (_) {
+        // تجاهل أي مستند بيانات غير صالحة بدل ما الشاشة كلها تقع
+      }
+    }
+    list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final all = MockDataService.instance.getMyRequests();
-
     return Scaffold(
       appBar: AppBar(
         title: Text(_Strings.myRequestsTitle),
@@ -74,25 +84,46 @@ class _RequestsListScreenState extends State<RequestsListScreen>
         icon: const Icon(Icons.add),
         label: Text(_Strings.newRequest),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: List.generate(3, (tabIndex) {
-          final items = _filtered(all, tabIndex);
-          if (items.isEmpty) {
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance.collection('requests').snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
             return Center(
-              child: Text(
-                _Strings.noRequestsHere,
-                style: const TextStyle(color: DSBAColors.textMuted),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  _Strings.loadError,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: DSBAColors.textMuted),
+                ),
               ),
             );
           }
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: items.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, i) => _RequestListTile(request: items[i]),
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final all = _parse(snapshot.data!);
+          return TabBarView(
+            controller: _tabController,
+            children: List.generate(3, (tabIndex) {
+              final items = _filtered(all, tabIndex);
+              if (items.isEmpty) {
+                return Center(
+                  child: Text(
+                    _Strings.noRequestsHere,
+                    style: const TextStyle(color: DSBAColors.textMuted),
+                  ),
+                );
+              }
+              return ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: items.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (context, i) => _RequestListTile(request: items[i]),
+              );
+            }),
           );
-        }),
+        },
       ),
     );
   }
@@ -104,6 +135,7 @@ class _RequestListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final teacher = request.requesterName;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -130,6 +162,21 @@ class _RequestListTile extends StatelessWidget {
               const SizedBox(height: 4),
               Text(request.pillar.title,
                   style: const TextStyle(fontSize: 12, color: DSBAColors.textMuted)),
+              if (teacher != null && teacher.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(Icons.person_outline, size: 14, color: DSBAColors.textMuted),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        '${_Strings.teacher}: $teacher',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -192,5 +239,17 @@ class _Strings {
         AppLanguage.ar => 'طلب جديد',
         AppLanguage.en => 'New Request',
         AppLanguage.de => 'Neuer Antrag',
+      };
+
+  static String get teacher => switch (_lang) {
+        AppLanguage.ar => 'المدرس',
+        AppLanguage.en => 'Teacher',
+        AppLanguage.de => 'Lehrkraft',
+      };
+
+  static String get loadError => switch (_lang) {
+        AppLanguage.ar => 'تعذر تحميل الطلبات، تأكد من الاتصال وحاول مرة أخرى',
+        AppLanguage.en => 'Could not load requests, check your connection and try again',
+        AppLanguage.de => 'Anträge konnten nicht geladen werden, bitte Verbindung prüfen',
       };
 }
