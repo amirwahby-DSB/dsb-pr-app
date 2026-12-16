@@ -19,6 +19,34 @@ import 'tourism_companies_screen.dart';
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
 
+  String _roleLabel(UserRole role, AppLanguage lang) => switch (role) {
+        UserRole.faculty => switch (lang) {
+            AppLanguage.ar => 'هيئة تدريس',
+            AppLanguage.en => 'Faculty',
+            AppLanguage.de => 'Lehrkraft',
+          },
+        UserRole.staff => switch (lang) {
+            AppLanguage.ar => 'موظف',
+            AppLanguage.en => 'Staff',
+            AppLanguage.de => 'Mitarbeiter',
+          },
+        UserRole.prStaff => switch (lang) {
+            AppLanguage.ar => 'موظف علاقات عامة',
+            AppLanguage.en => 'PR Staff',
+            AppLanguage.de => 'PR-Mitarbeiter',
+          },
+        UserRole.prAdmin => switch (lang) {
+            AppLanguage.ar => 'إدارة العلاقات العامة',
+            AppLanguage.en => 'PR Admin',
+            AppLanguage.de => 'PR-Leitung',
+          },
+        UserRole.leadership => switch (lang) {
+            AppLanguage.ar => 'قيادة عليا',
+            AppLanguage.en => 'Leadership',
+            AppLanguage.de => 'Schulleitung',
+          },
+      };
+
   @override
   Widget build(BuildContext context) {
     final data = MockDataService.instance;
@@ -27,34 +55,16 @@ class DashboardScreen extends StatelessWidget {
     final announcements = data.getAnnouncements();
     final lang = LocaleService.instance.language;
 
-    final portalTitle = switch (lang) {
-      AppLanguage.ar => 'بوابة مكتب العلاقات العامة',
-      AppLanguage.en => 'Public Relations Office Portal',
-      AppLanguage.de => 'Portal des PR-Büros',
-    };
-    final schoolName = switch (lang) {
-      AppLanguage.ar => 'المدرسة الألمانية سان شارل بورومي بالإسكندرية',
-      AppLanguage.en => 'Deutsche Schule der Borromäerinnen Alexandria',
-      AppLanguage.de => 'Deutsche Schule der Borromäerinnen Alexandria',
-    };
-
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         foregroundColor: Colors.white,
         titleTextStyle: const TextStyle(
           color: Colors.white,
           fontSize: 18,
           fontWeight: FontWeight.w700,
         ),
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: CircleAvatar(
-            backgroundColor: Colors.white,
-            backgroundImage: const AssetImage('assets/branding/dsba_logo.jpg'),
-            onBackgroundImageError: (_, __) {}, // graceful fallback if asset missing at build time
-          ),
-        ),
-        title: Text(lang == AppLanguage.ar ? 'بوابة DSBA' : 'DSBA Portal'),
+        title: Text(AppStrings.home),
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_outlined, color: Colors.white),
@@ -67,50 +77,6 @@ class DashboardScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            // Branding banner: the portal belongs to DSBA and is run by the PR office
-            Card(
-              color: Colors.white,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-                child: Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.asset(
-                        'assets/branding/dsba_logo.jpg',
-                        width: 44,
-                        height: 44,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const SizedBox(width: 44, height: 44),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            portalTitle,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14,
-                              color: DSBAColors.primaryCrimson,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            schoolName,
-                            style: const TextStyle(fontSize: 12, color: DSBAColors.textMuted),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-
             // Greeting header
             Card(
               child: Padding(
@@ -129,7 +95,7 @@ class DashboardScreen extends StatelessWidget {
                         children: [
                           Text('${AppStrings.welcome} ${lang == AppLanguage.ar ? user.fullNameAr : user.fullName}',
                               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                          Text(user.role.id,
+                          Text(_roleLabel(user.role, lang),
                               style: const TextStyle(color: DSBAColors.textMuted, fontSize: 12)),
                         ],
                       ),
