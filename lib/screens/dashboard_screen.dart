@@ -27,6 +27,17 @@ class DashboardScreen extends StatelessWidget {
     final announcements = data.getAnnouncements();
     final lang = LocaleService.instance.language;
 
+    final portalTitle = switch (lang) {
+      AppLanguage.ar => 'بوابة مكتب العلاقات العامة',
+      AppLanguage.en => 'Public Relations Office Portal',
+      AppLanguage.de => 'Portal des PR-Büros',
+    };
+    final schoolName = switch (lang) {
+      AppLanguage.ar => 'المدرسة الألمانية سان شارل بورومي بالإسكندرية',
+      AppLanguage.en => 'Deutsche Schule der Borromäerinnen Alexandria',
+      AppLanguage.de => 'Deutsche Schule der Borromäerinnen Alexandria',
+    };
+
     return Scaffold(
       appBar: AppBar(
         foregroundColor: Colors.white,
@@ -56,6 +67,50 @@ class DashboardScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            // Branding banner: the portal belongs to DSBA and is run by the PR office
+            Card(
+              color: Colors.white,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.asset(
+                        'assets/branding/dsba_logo.jpg',
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const SizedBox(width: 44, height: 44),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            portalTitle,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
+                              color: DSBAColors.primaryCrimson,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            schoolName,
+                            style: const TextStyle(fontSize: 12, color: DSBAColors.textMuted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
             // Greeting header
             Card(
               child: Padding(
