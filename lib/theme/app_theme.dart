@@ -113,11 +113,15 @@ class AppTheme {
         showUnselectedLabels: true,
         type: BottomNavigationBarType.fixed,
       ),
+      // التبويبات تظهر دايماً على شريط أحمر (AppBar.bottom)، فالخط أبيض.
       tabBarTheme: const TabBarThemeData(
-        labelColor: DSBAColors.primaryCrimson,
-        unselectedLabelColor: DSBAColors.textMuted,
+        labelColor: Colors.white,
+        unselectedLabelColor: Color(0xCCFFFFFF),
+        labelStyle: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+        unselectedLabelStyle: TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
         indicatorColor: DSBAColors.accentGold,
         indicatorSize: TabBarIndicatorSize.label,
+        dividerColor: Colors.transparent,
       ),
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: DSBAColors.neutralLight,
