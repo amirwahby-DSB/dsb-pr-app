@@ -60,6 +60,17 @@ class _DSBAAppState extends State<DSBAApp> {
       AppLanguage.en => 'en',
       AppLanguage.de => 'de',
     };
+    final isRtl = lang == AppLanguage.ar;
+    final portalTitle = switch (lang) {
+      AppLanguage.ar => 'بوابة مكتب العلاقات العامة',
+      AppLanguage.en => 'Public Relations Office Portal',
+      AppLanguage.de => 'Portal des PR-Büros',
+    };
+    final schoolName = switch (lang) {
+      AppLanguage.ar => 'المدرسة الألمانية سان شارل بورومي بالإسكندرية',
+      AppLanguage.en => 'Deutsche Schule der Borromäerinnen Alexandria',
+      AppLanguage.de => 'Deutsche Schule der Borromäerinnen Alexandria',
+    };
     // رابط تسجيل الشركات: https://dsba-pr-app.web.app/#/company-register
     final isCompanyLink = Uri.base.fragment.startsWith('/company-register');
     return MaterialApp(
@@ -67,9 +78,8 @@ class _DSBAAppState extends State<DSBAApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       locale: Locale(localeCode),
-      // خلفية متدرجة خفيفة جداً وراء كل شاشة في التطبيق — بديل
-      // للخلفية المصمتة العادية، بيدي إحساس عمق واحترافية بدون
-      // ما يأثر على وضوح النصوص أو الكروتات فوقه.
+      // خلفية متدرجة خفيفة جداً وراء كل شاشة في التطبيق، وفوقها شريط
+      // الهوية (لوجو المدرسة + بوابة مكتب العلاقات العامة) ثابت في كل الشاشات.
       builder: (context, child) {
         return DecoratedBox(
           decoration: const BoxDecoration(
@@ -79,7 +89,75 @@ class _DSBAAppState extends State<DSBAApp> {
               colors: DSBAColors.backgroundGradient,
             ),
           ),
-          child: child,
+          child: Column(
+            children: [
+              Directionality(
+                textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+                child: Material(
+                  color: Colors.white,
+                  child: SafeArea(
+                    bottom: false,
+                    child: Container(
+                      height: 46,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(color: Color(0xFFEEEEEE)),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Image.asset(
+                            'assets/branding/dsba_logo.jpg',
+                            width: 30,
+                            height: 30,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) =>
+                                const SizedBox(width: 30, height: 30),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  portalTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12,
+                                    color: DSBAColors.primaryCrimson,
+                                  ),
+                                ),
+                                Text(
+                                  schoolName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    color: DSBAColors.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeTop: true,
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ),
+            ],
+          ),
         );
       },
       home: isCompanyLink ? const CompanyRegisterScreen() : const LanguageSelectScreen(),
