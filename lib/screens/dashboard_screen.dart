@@ -29,6 +29,12 @@ class DashboardScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        foregroundColor: Colors.white,
+        titleTextStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+        ),
         leading: Padding(
           padding: const EdgeInsets.all(8.0),
           child: CircleAvatar(
@@ -37,14 +43,10 @@ class DashboardScreen extends StatelessWidget {
             onBackgroundImageError: (_, __) {}, // graceful fallback if asset missing at build time
           ),
         ),
-        title: Text(lang == AppLanguage.ar
-            ? 'DSBA – بوابة العلاقات العامة'
-            : lang == AppLanguage.en
-                ? 'DSBA – PR & Operations Portal'
-                : 'DSBA – PR- & Betriebsportal'),
+        title: Text(lang == AppLanguage.ar ? 'بوابة DSBA' : 'DSBA Portal'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications_outlined),
+            icon: const Icon(Icons.notifications_outlined, color: Colors.white),
             onPressed: () {},
           ),
         ],
