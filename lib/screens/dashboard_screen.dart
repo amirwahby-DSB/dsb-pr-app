@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dashboard_strings.dart';
 import '../models/pr_request.dart';
 import '../models/app_user.dart';
@@ -51,9 +52,14 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = MockDataService.instance;
     final user = data.currentUser;
-    final requests = data.getMyRequests();
     final announcements = data.getAnnouncements();
     final lang = LocaleService.instance.language;
+
+    // موظفو العلاقات العامة يشوفوا كل الطلبات، والباقي طلباتهم هم فقط
+    final requestsRef = FirebaseFirestore.instance.collection('requests');
+    final Query<Map<String, dynamic>> requestsQuery = user.role.canManageRequests
+        ? requestsRef
+        : requestsRef.where('ownerCode', isEqualTo: user.userId);
 
     return Scaffold(
       appBar: AppBar(
@@ -169,7 +175,7 @@ class DashboardScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
-            // Open requests carousel
+            // Open requests carousel (real data from Firestore)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -184,15 +190,7 @@ class DashboardScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            SizedBox(
-              height: 130,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: requests.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 10),
-                itemBuilder: (context, i) => _RequestMiniCard(request: requests[i]),
-              ),
-            ),
+            _OpenRequestsStrip(query: requestsQuery),
             const SizedBox(height: 20),
 
             // Announcements feed — shows the most recent announcement,
@@ -237,6 +235,82 @@ class DashboardScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// شريط "طلباتي الحالية": الطلبات المفتوحة الحقيقية من Firestore.
+class _OpenRequestsStrip extends StatelessWidget {
+  final Query<Map<String, dynamic>> query;
+  const _OpenRequestsStrip({required this.query});
+
+  static bool _isOpen(RequestStatus s) =>
+      s == RequestStatus.pending ||
+      s == RequestStatus.inProgress ||
+      s == RequestStatus.awaitingInfo;
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = LocaleService.instance.language;
+    String s(String ar, String en, String de) => switch (lang) {
+          AppLanguage.ar => ar,
+          AppLanguage.en => en,
+          AppLanguage.de => de,
+        };
+
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: query.snapshots(),
+      builder: (context, snap) {
+        if (snap.hasError) {
+          return Card(
+            child: ListTile(
+              leading: const Icon(Icons.error_outline, color: DSBAColors.textMuted),
+              title: Text(
+                s('تعذر تحميل الطلبات', 'Could not load requests',
+                    'Anträge konnten nicht geladen werden'),
+                style: const TextStyle(color: DSBAColors.textMuted),
+              ),
+            ),
+          );
+        }
+        if (!snap.hasData) {
+          return const SizedBox(
+            height: 130,
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final list = <PRRequest>[];
+        for (final doc in snap.data!.docs) {
+          try {
+            final r = PRRequest.fromJson(doc.data());
+            if (_isOpen(r.status)) list.add(r);
+          } catch (_) {
+            // تجاهل أي مستند بيانات غير صالحة
+          }
+        }
+        list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        final items = list.take(10).toList();
+        if (items.isEmpty) {
+          return Card(
+            child: ListTile(
+              leading: const Icon(Icons.assignment_outlined, color: DSBAColors.primaryCrimson),
+              title: Text(
+                s('لا توجد طلبات حالية', 'No current requests', 'Keine aktuellen Anträge'),
+                style: const TextStyle(color: DSBAColors.textMuted),
+              ),
+            ),
+          );
+        }
+        return SizedBox(
+          height: 130,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (context, i) => _RequestMiniCard(request: items[i]),
+          ),
+        );
+      },
     );
   }
 }
@@ -319,7 +393,9 @@ class _RequestMiniCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(request.pillar.titleAr,
+                Text(request.pillar.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 11, color: DSBAColors.textMuted)),
                 const SizedBox(height: 6),
                 Text(
