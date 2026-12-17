@@ -5,7 +5,7 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Deutsche Schule der Borromäerinnen Alexandria - PR & Operations Portal">
+  <meta name="description" content="Deutsche Schule der Borromäerinnen Alexandria - Public Relations Office Portal">
 
   <!-- iOS meta tags & icons -->
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,7 +19,7 @@
   <!-- Theme color shown in the browser UI (address bar on mobile) -->
   <meta name="theme-color" content="#D32F2F">
 
-  <title>DSBA PR & Operations Portal</title>
+  <title>DSBA – PR Office Portal</title>
   <link rel="manifest" href="manifest.json">
 
   <style>
@@ -40,6 +40,9 @@
       justify-content: center;
       background: linear-gradient(180deg, #FFFFFF 0%, #FDECEC 55%, #F3E4C8 100%);
       z-index: 9999;
+      text-align: center;
+      padding: 0 24px;
+      box-sizing: border-box;
     }
 
     #dsba-splash img {
@@ -48,13 +51,29 @@
       animation: dsba-pulse 1.6s ease-in-out infinite;
     }
 
-    #dsba-splash .dsba-title {
-      margin-top: 20px;
+    #dsba-splash .dsba-title-ar {
+      margin-top: 22px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: #D32F2F;
+    }
+
+    #dsba-splash .dsba-title-en {
+      margin-top: 4px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-size: 16px;
+      font-size: 14px;
       font-weight: 600;
       color: #212121;
       letter-spacing: 0.3px;
+    }
+
+    #dsba-splash .dsba-school {
+      margin-top: 10px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, sans-serif;
+      font-size: 12px;
+      color: #6B6B6B;
+      line-height: 1.6;
     }
 
     @keyframes dsba-pulse {
@@ -74,7 +93,10 @@
 <body>
   <div id="dsba-splash">
     <img src="icons/Icon-192.png" alt="DSBA logo">
-    <div class="dsba-title">DSBA PR &amp; Operations Portal</div>
+    <div class="dsba-title-ar" dir="rtl">بوابة مكتب العلاقات العامة</div>
+    <div class="dsba-title-en">Public Relations Office Portal</div>
+    <div class="dsba-school" dir="rtl">المدرسة الألمانية سان شارل بورومي بالإسكندرية</div>
+    <div class="dsba-school">Deutsche Schule der Borromäerinnen Alexandria</div>
   </div>
 
   <script src="flutter_bootstrap.js" async></script>
