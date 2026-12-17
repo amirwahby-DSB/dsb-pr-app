@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/pr_request.dart';
 import '../services/locale_service.dart';
+import '../services/mock_data_service.dart';
 import '../theme/app_theme.dart';
 import 'request_form_strings.dart';
 
@@ -80,6 +81,11 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
     if (widget.preselectedService != null) {
       _titleController.text = widget.preselectedService!;
     }
+    // نعبّي اسم المدرس تلقائياً من حساب الداخل (ويقدر يعدّله)
+    final me = MockDataService.instance.currentUser;
+    _teacherController.text = LocaleService.instance.language == AppLanguage.ar
+        ? me.fullNameAr
+        : me.fullName;
   }
 
   @override
@@ -130,10 +136,13 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
         createdAt: DateTime.now(),
         dynamicFields: {'priority': _priority},
       );
+      // ownerCode = كود دخول صاحب الطلب (يربط الطلب بالمدرس مش بالجهاز)
+      final json = newRequest.toJson();
+      json['ownerCode'] = MockDataService.instance.currentUser.userId;
       await FirebaseFirestore.instance
           .collection('requests')
           .doc(requestId)
-          .set(newRequest.toJson());
+          .set(json);
       if (!mounted) return;
       setState(() => _saving = false);
       showDialog(
