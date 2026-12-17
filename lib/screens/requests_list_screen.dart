@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/locale_service.dart';
+import '../services/mock_data_service.dart';
 import '../models/pr_request.dart';
 import '../theme/app_theme.dart';
 import '../widgets/status_pill.dart';
@@ -9,6 +10,7 @@ import 'request_tracker_screen.dart';
 
 /// Module B — full ticket list with Active | Completed | All tabs,
 /// referenced from the bottom nav tab. Reads live from Firestore.
+/// موظفو العلاقات العامة يشوفوا كل الطلبات، وباقي المستخدمين طلباتهم فقط.
 class RequestsListScreen extends StatefulWidget {
   const RequestsListScreen({super.key});
 
@@ -63,9 +65,15 @@ class _RequestsListScreenState extends State<RequestsListScreen>
 
   @override
   Widget build(BuildContext context) {
+    final me = MockDataService.instance.currentUser;
+    final seesAll = me.role.canManageRequests;
+    final ref = FirebaseFirestore.instance.collection('requests');
+    final Query<Map<String, dynamic>> query =
+        seesAll ? ref : ref.where('ownerCode', isEqualTo: me.userId);
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(_Strings.myRequestsTitle),
+        title: Text(seesAll ? _Strings.allRequestsTitle : _Strings.myRequestsTitle),
         bottom: TabBar(
           controller: _tabController,
           tabs: [
@@ -85,7 +93,7 @@ class _RequestsListScreenState extends State<RequestsListScreen>
         label: Text(_Strings.newRequest),
       ),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance.collection('requests').snapshots(),
+        stream: query.snapshots(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return Center(
@@ -203,6 +211,12 @@ class _Strings {
         AppLanguage.ar => 'طلباتي',
         AppLanguage.en => 'My Requests',
         AppLanguage.de => 'Meine Anträge',
+      };
+
+  static String get allRequestsTitle => switch (_lang) {
+        AppLanguage.ar => 'كل الطلبات',
+        AppLanguage.en => 'All Requests',
+        AppLanguage.de => 'Alle Anträge',
       };
 
   static String get tabActive => switch (_lang) {
