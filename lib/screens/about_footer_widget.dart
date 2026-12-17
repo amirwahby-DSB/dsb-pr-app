@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
+// نصوص الاعتمادات (غيّرها من هنا فقط)
+const _creditCaption = 'Concept Development & Project Management';
+const _creditName = 'Amir Wahby';
+const _creditTitle = 'Public Relations Manager (DSBA)';
+
 /// Official credit block — must appear on every Settings/About screen
 /// per the DSBA PR office requirement.
 /// المحتوى إنجليزي بالكامل، فالكارت يُعرض دايماً من الشمال لليمين
@@ -34,9 +39,24 @@ class AboutFooter extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             const Text(
-              'Concept & Operational Execution by:\nAmir Wahby — Public Relations Manager (DSBA)',
+              _creditCaption,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: DSBAColors.accentGold, fontSize: 12, height: 1.4),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              _creditName,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: DSBAColors.accentGold,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const Text(
+              _creditTitle,
               textAlign: TextAlign.center,
               style: TextStyle(color: DSBAColors.accentGold, fontSize: 12, height: 1.4),
             ),
