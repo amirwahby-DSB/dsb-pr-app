@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
 // نصوص الاعتمادات (غيّرها من هنا فقط)
-const _creditCaption = 'Concept Development & Project Management';
+const _creditCaption = 'Portal Concept & Project Management';
 const _creditName = 'Amir Wahby';
 const _creditTitle = 'Public Relations Manager (DSBA)';
 
