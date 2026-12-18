@@ -7,7 +7,7 @@ import '../services/mock_data_service.dart';
 import '../theme/app_theme.dart';
 import 'request_form_strings.dart';
 
-/// نصوص إضافية لخانة اسم المدرس وحفظ الطلب (AR/EN/DE)
+/// نصوص إضافية لخانة اسم المدرس وحفظ الطلب وروابط المرفقات (AR/EN/DE)
 class _ExtraStrings {
   static String get teacherLabel {
     switch (LocaleService.instance.language) {
@@ -52,6 +52,83 @@ class _ExtraStrings {
         return 'Anfrage konnte nicht gespeichert werden, bitte erneut versuchen';
     }
   }
+
+  static String get attachmentsHeaderOptional {
+    switch (LocaleService.instance.language) {
+      case AppLanguage.ar:
+        return 'المرفقات (اختياري)';
+      case AppLanguage.en:
+        return 'Attachments (optional)';
+      case AppLanguage.de:
+        return 'Anhänge (optional)';
+    }
+  }
+
+  static String get skipHint {
+    switch (LocaleService.instance.language) {
+      case AppLanguage.ar:
+        return 'مش محتاج مرفقات؟ اضغط «التالي» للمتابعة.';
+      case AppLanguage.en:
+        return 'No attachments needed? Tap "Next" to continue.';
+      case AppLanguage.de:
+        return 'Keine Anhänge nötig? Tippen Sie auf „Weiter“.';
+    }
+  }
+
+  static String get noAttachments {
+    switch (LocaleService.instance.language) {
+      case AppLanguage.ar:
+        return 'بدون مرفقات';
+      case AppLanguage.en:
+        return 'No attachments';
+      case AppLanguage.de:
+        return 'Keine Anhänge';
+    }
+  }
+
+  static String get linkHelp {
+    switch (LocaleService.instance.language) {
+      case AppLanguage.ar:
+        return 'ارفع الصورة أو الملف على Google Drive، واضبط المشاركة على «أي شخص لديه الرابط» (أو شاركه مع مكتب العلاقات العامة)، ثم الصق الرابط هنا.';
+      case AppLanguage.en:
+        return 'Upload the photo or file to Google Drive, set sharing to "Anyone with the link" (or share it with the PR office), then paste the link here.';
+      case AppLanguage.de:
+        return 'Laden Sie das Foto oder die Datei in Google Drive hoch, stellen Sie die Freigabe auf „Jeder mit dem Link“ (oder teilen Sie sie mit dem PR-Büro) und fügen Sie den Link hier ein.';
+    }
+  }
+
+  static String get linkLabel {
+    switch (LocaleService.instance.language) {
+      case AppLanguage.ar:
+        return 'رابط الملف';
+      case AppLanguage.en:
+        return 'File link';
+      case AppLanguage.de:
+        return 'Link zur Datei';
+    }
+  }
+
+  static String get addLink {
+    switch (LocaleService.instance.language) {
+      case AppLanguage.ar:
+        return 'إضافة الرابط';
+      case AppLanguage.en:
+        return 'Add link';
+      case AppLanguage.de:
+        return 'Link hinzufügen';
+    }
+  }
+
+  static String get invalidLink {
+    switch (LocaleService.instance.language) {
+      case AppLanguage.ar:
+        return 'الرابط غير صحيح، لازم يبدأ بـ http أو https';
+      case AppLanguage.en:
+        return 'Invalid link, it must start with http or https';
+      case AppLanguage.de:
+        return 'Ungültiger Link, er muss mit http oder https beginnen';
+    }
+  }
 }
 
 class RequestFormScreen extends StatefulWidget {
@@ -71,8 +148,9 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   final _teacherController = TextEditingController();
   final _titleController = TextEditingController();
   final _descController = TextEditingController();
+  final _linkController = TextEditingController();
   String _priority = 'normal';
-  final List<String> _attachedFiles = [];
+  final List<String> _links = [];
 
   @override
   void initState() {
@@ -93,7 +171,21 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
     _teacherController.dispose();
     _titleController.dispose();
     _descController.dispose();
+    _linkController.dispose();
     super.dispose();
+  }
+
+  void _addLink() {
+    final link = _linkController.text.trim();
+    if (!(link.startsWith('http://') || link.startsWith('https://'))) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_ExtraStrings.invalidLink)));
+      return;
+    }
+    setState(() {
+      _links.add(link);
+      _linkController.clear();
+    });
   }
 
   void _next() {
@@ -112,6 +204,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
           .showSnackBar(SnackBar(content: Text(RequestFormStrings.enterTitleFirst)));
       return;
     }
+    // الخطوة 3 (المرفقات) اختيارية: لا يوجد أي شرط للمتابعة منها
     if (_step < 3) {
       setState(() => _step++);
     } else {
@@ -124,6 +217,12 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
     setState(() => _saving = true);
     try {
       final requestId = 'PR-${DateTime.now().millisecondsSinceEpoch}';
+      // لو المدرس كتب رابط ونسي يدوس "إضافة الرابط" نضيفه تلقائياً
+      final pending = _linkController.text.trim();
+      final allLinks = [
+        ..._links,
+        if (pending.startsWith('http://') || pending.startsWith('https://')) pending,
+      ];
       final newRequest = PRRequest(
         requestId: requestId,
         pillar: _pillar!,
@@ -134,7 +233,10 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
         requesterName: _teacherController.text.trim(),
         status: RequestStatus.pending,
         createdAt: DateTime.now(),
-        dynamicFields: {'priority': _priority},
+        dynamicFields: {
+          'priority': _priority,
+          'attachmentLinks': allLinks,
+        },
       );
       // ownerCode = كود دخول صاحب الطلب (يربط الطلب بالمدرس مش بالجهاز)
       final json = newRequest.toJson();
@@ -243,141 +345,4 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
         const SizedBox(height: 12),
         TextField(
           controller: _teacherController,
-          decoration: InputDecoration(labelText: _ExtraStrings.teacherLabel),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _titleController,
-          decoration: InputDecoration(labelText: RequestFormStrings.requestTitleLabel),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _descController,
-          maxLines: 4,
-          decoration: InputDecoration(labelText: RequestFormStrings.descriptionLabel),
-        ),
-        const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
-          initialValue: _priority,
-          decoration: InputDecoration(labelText: RequestFormStrings.priorityLabel),
-          items: [
-            DropdownMenuItem(value: 'low', child: Text(RequestFormStrings.priorityLow)),
-            DropdownMenuItem(value: 'normal', child: Text(RequestFormStrings.priorityNormal)),
-            DropdownMenuItem(value: 'high', child: Text(RequestFormStrings.priorityHigh)),
-            DropdownMenuItem(value: 'urgent', child: Text(RequestFormStrings.priorityUrgent)),
-          ],
-          onChanged: (v) => setState(() => _priority = v ?? 'normal'),
-        ),
-      ],
-    );
-  }
-
-  Widget _attachmentsStep() {
-    return ListView(
-      children: [
-        Text(RequestFormStrings.attachmentsHeader,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: () => setState(
-              () => _attachedFiles.add('${RequestFormStrings.documentPrefix}_${_attachedFiles.length + 1}.pdf')),
-          icon: const Icon(Icons.attach_file),
-          label: Text(RequestFormStrings.attachFile),
-        ),
-        const SizedBox(height: 12),
-        ..._attachedFiles.map((f) => Card(
-              child: ListTile(
-                leading: const Icon(Icons.insert_drive_file_outlined),
-                title: Text(f),
-                trailing: IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => setState(() => _attachedFiles.remove(f)),
-                ),
-              ),
-            )),
-      ],
-    );
-  }
-
-  Widget _reviewStep() {
-    return ListView(
-      children: [
-        Text(RequestFormStrings.reviewHeader, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _reviewRow(RequestFormStrings.reviewPillar, _pillar?.title ?? RequestFormStrings.noValue),
-                _reviewRow(_ExtraStrings.reviewTeacher,
-                    _teacherController.text.isEmpty ? RequestFormStrings.noValue : _teacherController.text),
-                _reviewRow(RequestFormStrings.reviewTitle, _titleController.text),
-                _reviewRow(RequestFormStrings.reviewDescription,
-                    _descController.text.isEmpty ? RequestFormStrings.noValue : _descController.text),
-                _reviewRow(RequestFormStrings.priorityLabel, RequestFormStrings.priorityDisplay(_priority)),
-                _reviewRow(RequestFormStrings.reviewAttachments, RequestFormStrings.filesCount(_attachedFiles.length)),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _reviewRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-              width: 90,
-              child: Text(label,
-                  style: const TextStyle(color: DSBAColors.textMuted, fontSize: 12))),
-          Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w600))),
-        ],
-      ),
-    );
-  }
-}
-
-class _StepIndicator extends StatelessWidget {
-  final int step;
-  const _StepIndicator({required this.step});
-
-  @override
-  Widget build(BuildContext context) {
-    final labels = [
-      RequestFormStrings.stepPillar,
-      RequestFormStrings.stepDetails,
-      RequestFormStrings.stepAttachments,
-      RequestFormStrings.stepReview,
-    ];
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: List.generate(labels.length, (i) {
-          final active = i <= step;
-          return Expanded(
-            child: Column(
-              children: [
-                CircleAvatar(
-                  radius: 14,
-                  backgroundColor:
-                      active ? DSBAColors.primaryCrimson : const Color(0xFFE0E0E0),
-                  child: Text('${i + 1}',
-                      style: TextStyle(
-                          color: active ? Colors.white : DSBAColors.textMuted, fontSize: 12)),
-                ),
-                const SizedBox(height: 4),
-                Text(labels[i], style: const TextStyle(fontSize: 10)),
-              ],
-            ),
-          );
-        }),
-      ),
-    );
-  }
-}
+          decoration: InputDecoration(labelTex
