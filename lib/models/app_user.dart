@@ -14,8 +14,8 @@ extension UserRoleX on UserRole {
         return 'leadership';
     }
   }
-  /// Only pr_admin and leadership can see the Executive Dashboard (Module C).
-  bool get canViewDashboard => this == UserRole.prAdmin || this == UserRole.leadership;
+  /// Only pr_admin can see the Executive Dashboard (Module C).
+  bool get canViewDashboard => this == UserRole.prAdmin;
   /// Only pr_staff and pr_admin can triage/assign tickets.
   bool get canManageRequests => this == UserRole.prStaff || this == UserRole.prAdmin;
   /// Only pr_admin and leadership can publish Department Announcements.
