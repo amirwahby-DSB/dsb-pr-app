@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dashboard_strings.dart';
 import '../models/pr_request.dart';
 import '../models/app_user.dart';
+import '../models/fs_announcement.dart';
 import '../services/mock_data_service.dart';
 import '../services/app_strings.dart';
 import '../services/locale_service.dart';
@@ -50,9 +51,7 @@ class DashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final data = MockDataService.instance;
-    final user = data.currentUser;
-    final announcements = data.getAnnouncements();
+    final user = MockDataService.instance.currentUser;
     final lang = LocaleService.instance.language;
 
     // موظفو العلاقات العامة يشوفوا كل الطلبات، والباقي طلباتهم هم فقط
@@ -123,10 +122,6 @@ class DashboardScreen extends StatelessWidget {
                 crossAxisCount: 2,
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
-                // Fixed height instead of aspect ratio — these rows only
-                // hold an icon + one line of text, so a tall ratio-based
-                // height (especially on wide/web screens) left a lot of
-                // empty space below the content.
                 mainAxisExtent: 60,
               ),
               children: [
@@ -193,8 +188,7 @@ class DashboardScreen extends StatelessWidget {
             _OpenRequestsStrip(query: requestsQuery),
             const SizedBox(height: 20),
 
-            // Announcements feed — shows the most recent announcement,
-            // tap to open the full Department Announcements screen.
+            // Latest announcement (real data from Firestore)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -209,32 +203,58 @@ class DashboardScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            if (announcements.isEmpty)
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.campaign_outlined, color: DSBAColors.primaryCrimson),
-                  title: Text(AnnouncementsStrings.emptyState),
-                ),
-              )
-            else
-              Card(
-                child: InkWell(
-                  onTap: () => Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => const AnnouncementsScreen())),
-                  child: ListTile(
-                    leading: const Icon(Icons.campaign_outlined, color: DSBAColors.primaryCrimson),
-                    title: Text(announcements.first.title),
-                    subtitle: Text(
-                      announcements.first.body,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-              ),
+            const _LatestAnnouncementCard(),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// آخر إعلان حقيقي من Firestore (بلغة التطبيق)، وبالضغط يفتح كل الإعلانات.
+class _LatestAnnouncementCard extends StatelessWidget {
+  const _LatestAnnouncementCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('announcements')
+          .orderBy('createdAt', descending: true)
+          .limit(1)
+          .snapshots(),
+      builder: (context, snap) {
+        if (!snap.hasError && !snap.hasData) {
+          return const SizedBox(
+            height: 60,
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snap.hasError || snap.data!.docs.isEmpty) {
+          return Card(
+            child: ListTile(
+              leading: const Icon(Icons.campaign_outlined, color: DSBAColors.primaryCrimson),
+              title: Text(AnnouncementsStrings.emptyState),
+            ),
+          );
+        }
+        final a = FsAnnouncement.fromDoc(snap.data!.docs.first);
+        return Card(
+          child: InkWell(
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const AnnouncementsScreen())),
+            child: ListTile(
+              leading: const Icon(Icons.campaign_outlined, color: DSBAColors.primaryCrimson),
+              title: Text(a.title),
+              subtitle: Text(
+                a.body,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -320,8 +340,7 @@ class _QuickAction extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   // Optional accent color so specific actions (e.g. "New Request") can
-  // stand out with the gold brand color instead of every action looking
-  // identically crimson. Defaults to crimson for all other actions.
+  // stand out with the gold brand color. Defaults to crimson.
   final Color accentColor;
   const _QuickAction({
     required this.icon,
@@ -333,8 +352,6 @@ class _QuickAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      // Explicitly white so every Quick Action card matches — no card
-      // should look unintentionally grey/different from the rest.
       color: Colors.white,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -350,10 +367,6 @@ class _QuickAction extends StatelessWidget {
                   color: accentColor.withValues(alpha: accentColor == DSBAColors.accentGold ? 0.22 : 0.10),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                // Gold is too pale to read as an icon color on white, so for
-                // the gold accent we keep the icon dark and let the tinted
-                // gold background carry the color instead (same idea as the
-                // gold avatar + dark icon used in the greeting card above).
                 child: Icon(
                   icon,
                   color: accentColor == DSBAColors.accentGold ? DSBAColors.neutralDark : accentColor,
