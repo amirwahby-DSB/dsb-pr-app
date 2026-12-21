@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/fs_announcement.dart';
+import '../models/app_user.dart';
 import '../services/locale_service.dart';
 import '../services/mock_data_service.dart';
 import '../theme/app_theme.dart';
