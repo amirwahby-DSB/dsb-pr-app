@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import '../theme/app_theme.dart';
 
+const _serviceIds = ['transportation', 'meals', 'hotel', 'guide', 'tickets', 'other'];
+
 /// صفحة تسجيل شركات السياحة — الشركة تختار العربية أو الإنجليزية.
-/// الملخص العام (يشمل تاريخ الشركة مع المدرسة ويظهر للمدرسين) في companies/{id}
-/// والبيانات الخاصة في companies/{id}/private/details، وتبدأ الحالة "pending".
+/// الملخص العام (يشمل رقم وتصنيف الرخصة والخدمات وتاريخ الشركة مع المدرسة)
+/// في companies/{id}، والبيانات الخاصة في companies/{id}/private/details،
+/// وتبدأ الحالة "pending".
 class CompanyRegisterScreen extends StatefulWidget {
   const CompanyRegisterScreen({super.key});
 
@@ -18,26 +22,46 @@ class _CompanyRegisterScreenState extends State<CompanyRegisterScreen> {
   bool _done = false;
 
   final _name = TextEditingController();
+  final _address = TextEditingController();
   final _contact = TextEditingController();
   final _phone = TextEditingController();
+  final _whatsapp = TextEditingController();
   final _email = TextEditingController();
   final _licenseNo = TextEditingController();
+  final _licenseClass = TextEditingController();
+  final _licenseDoc = TextEditingController();
   final _taxNo = TextEditingController();
+  final _commercialReg = TextEditingController();
   final _insurancePolicy = TextEditingController();
   final _pastTrips = TextEditingController();
+  final Set<String> _services = <String>{};
   DateTime? _licenseExpiry;
   DateTime? _insuranceExpiry;
 
   String _t(String ar, String en) => _ar ? ar : en;
 
+  String _serviceLabel(String id) => switch (id) {
+        'transportation' => _t('النقل والمواصلات', 'Transportation'),
+        'meals' => _t('الوجبات', 'Meals'),
+        'hotel' => _t('الإقامة الفندقية', 'Hotel accommodation'),
+        'guide' => _t('مرشد سياحي', 'Tour guide'),
+        'tickets' => _t('تذاكر الدخول', 'Entrance tickets'),
+        _ => _t('خدمات أخرى', 'Other services'),
+      };
+
   @override
   void dispose() {
     _name.dispose();
+    _address.dispose();
     _contact.dispose();
     _phone.dispose();
+    _whatsapp.dispose();
     _email.dispose();
     _licenseNo.dispose();
+    _licenseClass.dispose();
+    _licenseDoc.dispose();
     _taxNo.dispose();
+    _commercialReg.dispose();
     _insurancePolicy.dispose();
     _pastTrips.dispose();
     super.dispose();
@@ -63,15 +87,22 @@ class _CompanyRegisterScreenState extends State<CompanyRegisterScreen> {
   Future<void> _submit() async {
     if (_saving) return;
     if (_name.text.trim().isEmpty ||
+        _address.text.trim().isEmpty ||
         _contact.text.trim().isEmpty ||
         _phone.text.trim().isEmpty ||
         _email.text.trim().isEmpty ||
         _licenseNo.text.trim().isEmpty ||
+        _licenseClass.text.trim().isEmpty ||
         _taxNo.text.trim().isEmpty ||
+        _commercialReg.text.trim().isEmpty ||
         _insurancePolicy.text.trim().isEmpty ||
         _licenseExpiry == null ||
         _insuranceExpiry == null) {
       _msg(_t('من فضلك املأ كل الحقول المطلوبة', 'Please fill in all required fields'));
+      return;
+    }
+    if (_services.isEmpty) {
+      _msg(_t('من فضلك اختر خدمة واحدة على الأقل', 'Please select at least one service'));
       return;
     }
     setState(() => _saving = true);
@@ -82,8 +113,11 @@ class _CompanyRegisterScreenState extends State<CompanyRegisterScreen> {
       batch.set(ref, {
         'companyName': _name.text.trim(),
         'status': 'pending',
+        'licenseNumber': _licenseNo.text.trim(),
+        'licenseClass': _licenseClass.text.trim(),
         'licenseExpiry': _licenseExpiry!.toIso8601String(),
         'insuranceExpiry': _insuranceExpiry!.toIso8601String(),
+        'services': _services.toList(),
         'pastTrips': _pastTrips.text.trim(),
         'formLanguage': _ar ? 'ar' : 'en',
         'createdAt': DateTime.now().toIso8601String(),
@@ -91,10 +125,13 @@ class _CompanyRegisterScreenState extends State<CompanyRegisterScreen> {
       batch.set(ref.collection('private').doc('details'), {
         'contactPerson': _contact.text.trim(),
         'phone': _phone.text.trim(),
+        'whatsapp': _whatsapp.text.trim(),
         'email': _email.text.trim(),
-        'licenseNumber': _licenseNo.text.trim(),
+        'address': _address.text.trim(),
         'taxNumber': _taxNo.text.trim(),
+        'commercialRegistration': _commercialReg.text.trim(),
         'insurancePolicy': _insurancePolicy.text.trim(),
+        'licenseDocumentLink': _licenseDoc.text.trim(),
       });
       await batch.commit();
       if (!mounted) return;
@@ -102,10 +139,11 @@ class _CompanyRegisterScreenState extends State<CompanyRegisterScreen> {
         _saving = false;
         _done = true;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      _msg(_t('تعذر إرسال الطلب، حاول مرة أخرى', 'Could not submit, please try again'));
+      final code = e is FirebaseException ? e.code : 'error';
+      _msg('${_t('تعذر إرسال الطلب، حاول مرة أخرى', 'Could not submit, please try again')} ($code)');
     }
   }
 
@@ -138,6 +176,13 @@ class _CompanyRegisterScreenState extends State<CompanyRegisterScreen> {
           child: Text(value == null ? '' : _fmt(value)),
         ),
       ),
+    );
+  }
+
+  Widget _sectionTitle(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 10),
+      child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
     );
   }
 
@@ -200,7 +245,7 @@ class _CompanyRegisterScreenState extends State<CompanyRegisterScreen> {
         const SizedBox(height: 16),
         Text(
           _t(
-            'مدرسة الراهبات البرومية الألمانية بالإسكندرية (DSBA)',
+            'المدرسة الألمانية سان شارل بورومي بالإسكندرية (DSBA)',
             'Deutsche Schule der Borromäerinnen Alexandria (DSBA)',
           ),
           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
@@ -208,23 +253,63 @@ class _CompanyRegisterScreenState extends State<CompanyRegisterScreen> {
         const SizedBox(height: 4),
         Text(
           _t(
-            'برجاء ملء البيانات التالية لتسجيل شركتكم كمورد لرحلات المدرسة. كل الحقول مطلوبة عدا الرحلات السابقة.',
-            'Please fill in the details below to register your company as a school trip provider. All fields are required except past trips.',
+            'برجاء ملء البيانات التالية لتسجيل شركتكم كمورد لرحلات المدرسة. كل الحقول مطلوبة عدا الحقول المكتوب بجانبها (اختياري).',
+            'Please fill in the details below to register your company as a school trip provider. All fields are required except those marked (optional).',
           ),
           style: const TextStyle(fontSize: 12, color: DSBAColors.textMuted),
         ),
         const SizedBox(height: 16),
-        _field(_name, _t('اسم الشركة', 'Company name')),
+        _sectionTitle(_t('بيانات الشركة', 'Company information')),
+        _field(_name, _t('اسم الشركة الرسمي', 'Official company name')),
+        _field(_address, _t('العنوان', 'Address'), maxLines: 2),
         _field(_contact, _t('اسم المسؤول', 'Contact person')),
-        _field(_phone, _t('رقم التليفون', 'Phone number'), type: TextInputType.phone),
-        _field(_email, _t('البريد الإلكتروني', 'Email'), type: TextInputType.emailAddress),
-        _field(_licenseNo, _t('رقم رخصة الشركة', 'Company license number')),
+        _field(_phone, _t('رقم التليفون الرسمي', 'Official phone number'),
+            type: TextInputType.phone),
+        _field(_whatsapp, _t('رقم الواتساب (اختياري)', 'WhatsApp number (optional)'),
+            type: TextInputType.phone),
+        _field(_email, _t('البريد الإلكتروني الرسمي', 'Official email'),
+            type: TextInputType.emailAddress),
+        _sectionTitle(_t('الترخيص والبيانات القانونية', 'License and legal details')),
+        _field(_licenseNo, _t('رقم الترخيص السياحي', 'Tourism license number')),
+        _field(
+          _licenseClass,
+          _t('تصنيف الرخصة', 'License classification'),
+          helper: _t('مثال: فئة (أ)', 'Example: Category A'),
+        ),
         _dateField(_t('تاريخ انتهاء الرخصة', 'License expiry date'), _licenseExpiry,
             (d) => _licenseExpiry = d),
-        _field(_taxNo, _t('الرقم الضريبي', 'Tax number')),
+        _field(
+          _licenseDoc,
+          _t('رابط صورة الرخصة (اختياري)', 'License document link (optional)'),
+          type: TextInputType.url,
+          helper: _t('مثلاً رابط مشاركة من Google Drive', 'For example a Google Drive share link'),
+        ),
+        _field(_taxNo, _t('رقم التسجيل الضريبي', 'Tax registration number')),
+        _field(_commercialReg, _t('رقم السجل التجاري', 'Commercial registration number')),
         _field(_insurancePolicy, _t('رقم وثيقة التأمين', 'Insurance policy number')),
         _dateField(_t('تاريخ انتهاء التأمين', 'Insurance expiry date'), _insuranceExpiry,
             (d) => _insuranceExpiry = d),
+        _sectionTitle(_t('الخدمات السياحية المتاحة', 'Available tourism services')),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: _serviceIds
+                .map((id) => FilterChip(
+                      label: Text(_serviceLabel(id)),
+                      selected: _services.contains(id),
+                      onSelected: (v) => setState(() {
+                        if (v) {
+                          _services.add(id);
+                        } else {
+                          _services.remove(id);
+                        }
+                      }),
+                    ))
+                .toList(),
+          ),
+        ),
         _field(
           _pastTrips,
           _t('الرحلات السابقة مع المدرسة (اختياري)', 'Past trips with the school (optional)'),
