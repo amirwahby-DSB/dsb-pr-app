@@ -282,4 +282,83 @@ class _TripRequestFormScreenState extends State<TripRequestFormScreen> {
           ),
           _title(_s('بيانات الرحلة', 'Trip details', 'Reisedaten')),
           _field(_teacher, _s('اسم المدرس', 'Teacher name', 'Name der Lehrkraft')),
-          _field(_grade, _s('الصف / المجموعة', 'Class / Grade',
+          _field(_grade, _s('الصف / المجموعة', 'Class / Grade', 'Klasse / Stufe')),
+          _field(_students, _s('عدد الطلاب المتوقع', 'Expected number of students',
+              'Voraussichtliche Schülerzahl'), type: TextInputType.number),
+          _field(_destination, _s('الوجهة المقترحة', 'Proposed destination', 'Vorgeschlagenes Ziel')),
+          _dateField(_s('التاريخ المفضل', 'Preferred date', 'Wunschtermin'), _date,
+              (d) => _date = d),
+          _dateField(_s('تاريخ بديل (اختياري)', 'Alternative date (optional)',
+              'Ersatztermin (optional)'), _altDate, (d) => _altDate = d, clearable: true),
+          _field(_duration, _s('مدة الرحلة (مثلاً يوم واحد)', 'Trip duration (e.g. one day)',
+              'Dauer (z. B. ein Tag)')),
+          DropdownButtonFormField<String>(
+            initialValue: _type,
+            decoration: InputDecoration(labelText: _s('نوع الرحلة', 'Trip type', 'Art des Ausflugs')),
+            items: _tripTypes
+                .map((t) => DropdownMenuItem(value: t, child: Text(_typeLabel(t))))
+                .toList(),
+            onChanged: (v) => setState(() => _type = v ?? 'educational'),
+          ),
+          _title(_s('الخدمات المطلوبة', 'Required services', 'Benötigte Leistungen')),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: _serviceIds
+                .map((id) => FilterChip(
+                      label: Text(_serviceLabel(id)),
+                      selected: _services.contains(id),
+                      onSelected: (v) => setState(() {
+                        if (v) {
+                          _services.add(id);
+                        } else {
+                          _services.remove(id);
+                        }
+                      }),
+                    ))
+                .toList(),
+          ),
+          const SizedBox(height: 12),
+          _field(_budget, _s('الميزانية التقريبية للطالب (اختياري)',
+              'Approximate budget per student (optional)',
+              'Ungefähres Budget pro Schüler (optional)'), type: TextInputType.number),
+          _field(_notes, _s('ملاحظات إضافية', 'Additional notes', 'Weitere Hinweise'), maxLines: 3),
+          _title(_s('الشركات', 'Companies', 'Unternehmen')),
+          RadioListTile<bool>(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            activeColor: DSBAColors.primaryCrimson,
+            value: true,
+            groupValue: _prChooses,
+            onChanged: (v) => setState(() => _prChooses = v ?? true),
+            title: Text(_s('اترك الاختيار لمكتب العلاقات العامة',
+                'Let the PR office choose', 'Dem PR-Büro die Auswahl überlassen')),
+          ),
+          RadioListTile<bool>(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            activeColor: DSBAColors.primaryCrimson,
+            value: false,
+            groupValue: _prChooses,
+            onChanged: (v) => setState(() => _prChooses = v ?? true),
+            title: Text(_s('أختار الشركات بنفسي', 'I will choose the companies',
+                'Ich wähle die Unternehmen selbst')),
+          ),
+          if (!_prChooses) _companiesPicker(),
+          const SizedBox(height: 16),
+          ElevatedButton(
+            onPressed: _saving ? null : _submit,
+            child: _saving
+                ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(_s('إرسال الطلب', 'Send request', 'Anfrage senden')),
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+}
