@@ -71,6 +71,9 @@ String tripFmt(DateTime? d) => d == null
     ? '-'
     : '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
+String tripMoney(num v) =>
+    v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+
 class TripStatusChip extends StatelessWidget {
   final String status;
   const TripStatusChip({super.key, required this.status});
@@ -92,7 +95,7 @@ class TripStatusChip extends StatelessWidget {
   }
 }
 
-/// نموذج تسجيل عرض سعر (للعلاقات العامة فقط)
+/// نموذج تسجيل عرض سعر (للعلاقات العامة فقط) — فيه حاسبة تكلفة الرحلة
 Future<void> showQuoteSheet(
   BuildContext context, {
   required String requestId,
@@ -126,20 +129,70 @@ class _QuoteSheetState extends State<_QuoteSheet> {
   final _exclusions = TextEditingController();
   final _payment = TextEditingController();
   final _link = TextEditingController();
+
+  // حاسبة التكلفة (إجمالي كل بند للمجموعة كلها)
+  final _costBus = TextEditingController();
+  final _costHotel = TextEditingController();
+  final _costMeals = TextEditingController();
+  final _costGuide = TextEditingController();
+  final _costTickets = TextEditingController();
+  final _costOther = TextEditingController();
+  final _extraPct = TextEditingController();
+
+  int _students = 0;
   bool _busy = false;
   String? _error;
 
+  List<TextEditingController> get _costCtrls =>
+      [_costBus, _costHotel, _costMeals, _costGuide, _costTickets, _costOther];
+
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [..._costCtrls, _extraPct]) {
+      c.addListener(_recalc);
+    }
+    _loadStudents();
+  }
+
   @override
   void dispose() {
-    _company.dispose();
-    _price.dispose();
-    _transport.dispose();
-    _hotelMeals.dispose();
-    _inclusions.dispose();
-    _exclusions.dispose();
-    _payment.dispose();
-    _link.dispose();
+    for (final c in [
+      _company, _price, _transport, _hotelMeals, _inclusions, _exclusions,
+      _payment, _link, ..._costCtrls, _extraPct,
+    ]) {
+      c.dispose();
+    }
     super.dispose();
+  }
+
+  Future<void> _loadStudents() async {
+    try {
+      final s = await FirebaseFirestore.instance
+          .collection('tripRequests')
+          .doc(widget.requestId)
+          .get();
+      final n = (s.data()?['students'] as num?)?.toInt() ?? 0;
+      if (!mounted) return;
+      _students = n;
+      _recalc();
+    } catch (_) {}
+  }
+
+  double _num(TextEditingController c) =>
+      double.tryParse(c.text.trim().replaceAll(',', '.')) ?? 0;
+
+  double get _subtotal => _costCtrls.fold(0.0, (a, c) => a + _num(c));
+  double get _total => _subtotal * (1 + _num(_extraPct) / 100);
+  double get _perStudent => _students > 0 ? _total / _students : 0;
+
+  /// يحدّث السعر للطالب تلقائياً من التكاليف
+  void _recalc() {
+    if (_subtotal > 0 && _students > 0) {
+      final v = _perStudent;
+      _price.text = v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+    }
+    if (mounted) setState(() {});
   }
 
   Future<void> _save() async {
@@ -157,6 +210,14 @@ class _QuoteSheetState extends State<_QuoteSheet> {
       _busy = true;
       _error = null;
     });
+    final items = <String, double>{
+      'transport': _num(_costBus),
+      'accommodation': _num(_costHotel),
+      'meals': _num(_costMeals),
+      'guide': _num(_costGuide),
+      'tickets': _num(_costTickets),
+      'other': _num(_costOther),
+    }..removeWhere((_, v) => v <= 0);
     try {
       await FirebaseFirestore.instance
           .collection('tripRequests')
@@ -167,6 +228,10 @@ class _QuoteSheetState extends State<_QuoteSheet> {
         'companyName': company,
         'pricePerStudent': price,
         'currency': 'EGP',
+        'costItems': items,
+        'extraPercent': _num(_extraPct),
+        'totalCost': items.isEmpty ? price * _students : double.parse(_total.toStringAsFixed(2)),
+        'studentsAtQuote': _students,
         'transport': _transport.text.trim(),
         'hotelMeals': _hotelMeals.text.trim(),
         'inclusions': _inclusions.text.trim(),
@@ -198,6 +263,45 @@ class _QuoteSheetState extends State<_QuoteSheet> {
         keyboardType: type,
         textDirection: ltr ? TextDirection.ltr : null,
         decoration: InputDecoration(labelText: label),
+      ),
+    );
+  }
+
+  Widget _calculator() {
+    const num = TextInputType.numberWithOptions(decimal: true);
+    final result = _students <= 0
+        ? tr('تعذر تحديد عدد الطلاب من الطلب', 'Could not read the number of students from the request',
+            'Schülerzahl konnte nicht ermittelt werden')
+        : '${tripMoney(_total)} ÷ $_students ${tr('طالب', 'students', 'Schüler')} = '
+            '${tripMoney(_perStudent)} EGP ${tr('للطالب', 'per student', 'pro Schüler')}';
+    return Container(
+      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: DSBAColors.primaryCrimson.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(tr('حاسبة التكلفة (إجمالي كل بند للمجموعة بالجنيه)',
+              'Cost calculator (total per item for the whole group, EGP)',
+              'Kostenrechner (Gesamtbetrag je Posten für die ganze Gruppe, EGP)'),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+          const SizedBox(height: 10),
+          _f(_costBus, tr('النقل (الأتوبيس)', 'Transport (bus)', 'Transport (Bus)'), type: num),
+          _f(_costHotel, tr('الإقامة', 'Accommodation', 'Unterkunft'), type: num),
+          _f(_costMeals, tr('الوجبات', 'Meals', 'Verpflegung'), type: num),
+          _f(_costGuide, tr('المرشد السياحي', 'Tour guide', 'Reiseleiter'), type: num),
+          _f(_costTickets, tr('تذاكر الدخول', 'Entrance tickets', 'Eintrittskarten'), type: num),
+          _f(_costOther, tr('تكاليف أخرى', 'Other costs', 'Sonstige Kosten'), type: num),
+          _f(_extraPct, tr('نسبة إضافية % (ضريبة أو عمولة) - اختياري',
+              'Extra % (tax or commission) - optional', 'Aufschlag % (Steuer/Provision) - optional'),
+              type: num),
+          Text(result,
+              style: const TextStyle(
+                  fontWeight: FontWeight.w800, fontSize: 13, color: DSBAColors.primaryCrimson)),
+        ],
       ),
     );
   }
@@ -235,8 +339,14 @@ class _QuoteSheetState extends State<_QuoteSheet> {
                 const SizedBox(height: 10),
               ],
               _f(_company, tr('اسم الشركة', 'Company name', 'Unternehmen')),
-              _f(_price, tr('السعر للطالب (جنيه)', 'Price per student (EGP)', 'Preis pro Schüler (EGP)'),
-                  type: TextInputType.number),
+              _calculator(),
+              _f(
+                _price,
+                tr('السعر للطالب (جنيه) - يُحسب تلقائياً أو أدخله يدوياً',
+                    'Price per student (EGP) - auto-calculated or enter manually',
+                    'Preis pro Schüler (EGP) - automatisch oder manuell'),
+                type: const TextInputType.numberWithOptions(decimal: true),
+              ),
               _f(_transport, tr('تفاصيل النقل', 'Transportation details', 'Transportdetails'), maxLines: 2),
               _f(_hotelMeals, tr('الإقامة والوجبات', 'Hotel and meals', 'Hotel und Verpflegung'),
                   maxLines: 2),
@@ -279,4 +389,4 @@ class _QuoteSheetState extends State<_QuoteSheet> {
       ),
     );
   }
-}
+} no
