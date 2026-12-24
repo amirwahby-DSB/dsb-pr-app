@@ -5,6 +5,9 @@ import '../models/app_user.dart';
 import '../services/locale_service.dart';
 import '../services/mock_data_service.dart';
 import '../theme/app_theme.dart';
+import 'my_trip_requests_screen.dart';
+import 'trip_request_form_screen.dart';
+import 'trip_requests_admin_screen.dart';
 
 typedef _Doc = QueryDocumentSnapshot<Map<String, dynamic>>;
 
@@ -208,7 +211,7 @@ void _showInviteDialog(BuildContext context) {
   );
 }
 
-/// دليل شركات السياحة: المدرس يشوف المعتمدة فقط، والعلاقات العامة تراجع وتدير.
+/// دليل شركات السياحة: المدرس يشوف المعتمدة ويطلب عروض أسعار، والعلاقات العامة تراجع وتدير.
 class TourismCompaniesScreen extends StatelessWidget {
   const TourismCompaniesScreen({super.key});
 
@@ -221,7 +224,57 @@ class TourismCompaniesScreen extends StatelessWidget {
         title: Text(_s('شركات السياحة المعتمدة', 'Tourism Companies',
             'Zugelassene Reiseunternehmen')),
       ),
-      body: const _DirectoryView(),
+      body: const Column(
+        children: [
+          _TeacherActions(),
+          Expanded(child: _DirectoryView()),
+        ],
+      ),
+    );
+  }
+}
+
+/// أزرار المدرس: طلب عرض سعر لرحلة، وطلباته السابقة.
+class _TeacherActions extends StatelessWidget {
+  const _TeacherActions();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const TripRequestFormScreen()),
+              ),
+              icon: const Icon(Icons.request_quote_outlined, size: 18),
+              label: Text(
+                _s('طلب عرض سعر لرحلة', 'Request a trip quotation', 'Angebot anfragen'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const MyTripRequestsScreen()),
+              ),
+              icon: const Icon(Icons.assignment_outlined, size: 18),
+              label: Text(
+                _s('طلباتي للرحلات', 'My trip requests', 'Meine Anfragen'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -347,7 +400,6 @@ class _TeacherCompanyCard extends StatelessWidget {
     );
   }
 }
-
 // ---------------------------------------------------------------------------
 // عرض العلاقات العامة
 // ---------------------------------------------------------------------------
@@ -394,6 +446,27 @@ class _AdminView extends StatelessWidget {
             appBar: AppBar(
               title: Text(title),
               actions: [
+                StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                  stream: FirebaseFirestore.instance
+                      .collection('tripRequests')
+                      .where('status', isEqualTo: 'new')
+                      .snapshots(),
+                  builder: (context, s) {
+                    final n = s.data?.docs.length ?? 0;
+                    return IconButton(
+                      tooltip: _s('طلبات عروض الأسعار', 'Quotation requests', 'Angebotsanfragen'),
+                      icon: Badge(
+                        isLabelVisible: n > 0,
+                        label: Text('$n'),
+                        child: const Icon(Icons.request_quote_outlined),
+                      ),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const TripRequestsAdminScreen()),
+                      ),
+                    );
+                  },
+                ),
                 IconButton(
                   icon: const Icon(Icons.link),
                   tooltip: _s('رابط تسجيل الشركات', 'Company registration link',
